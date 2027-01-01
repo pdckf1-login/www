@@ -10,8 +10,8 @@ from flask import Flask, request, jsonify, render_template, g
 
 app = Flask(__name__)
 DB_PATH = os.environ.get("DATABASE_PATH", "formula1_v2.sqlite3")
-ADMIN_PHONE = "".join(c for c in os.environ.get("ADMIN_PHONE", "0758878297") if c.isdigit())
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "CHANGE_THIS_ADMIN_PASSWORD")
+ADMIN_PHONE = "0758878297"
+ADMIN_PASSWORD = "Prince700"
 SESSION_HOURS = int(os.environ.get("SESSION_HOURS", "168"))
 
 def db():
@@ -29,6 +29,7 @@ def close_db(_error):
 
 def init_db():
     conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript("""
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -47,13 +48,32 @@ def init_db():
       expires_at TEXT NOT NULL
     );
     """)
-    # Seed the administrator from environment configuration, never expose credentials to browser JS.
-    existing = conn.execute("SELECT id FROM users WHERE phone=?", (ADMIN_PHONE,)).fetchone()
-    if not existing:
-        salt = secrets.token_hex(16)
-        pw_hash = hashlib.pbkdf2_hmac("sha256", ADMIN_PASSWORD.encode(), salt.encode(), 260000).hex()
-        conn.execute("INSERT INTO users(name,phone,password_hash,salt,is_admin,created_at) VALUES(?,?,?,?,1,?)",
-                     ("Shakila Admin", ADMIN_PHONE, pw_hash, salt, datetime.now(timezone.utc).isoformat()))
+
+    salt = secrets.token_hex(16)
+    pw_hash = hashlib.pbkdf2_hmac(
+        "sha256", ADMIN_PASSWORD.encode(), salt.encode(), 260000
+    ).hex()
+
+    existing = conn.execute(
+        "SELECT id FROM users WHERE phone=?", (ADMIN_PHONE,)
+    ).fetchone()
+
+    if existing:
+        conn.execute(
+            """UPDATE users
+               SET name=?, password_hash=?, salt=?, is_admin=1
+               WHERE phone=?""",
+            ("Shakila Admin", pw_hash, salt, ADMIN_PHONE)
+        )
+    else:
+        conn.execute(
+            """INSERT INTO users
+               (name,phone,password_hash,salt,is_admin,created_at)
+               VALUES(?,?,?,?,1,?)""",
+            ("Shakila Admin", ADMIN_PHONE, pw_hash, salt,
+             datetime.now(timezone.utc).isoformat())
+        )
+
     conn.commit()
     conn.close()
 
