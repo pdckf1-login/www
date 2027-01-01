@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Formula 1 Version 2 — Racing Garage</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            cream: {
+              bg: '#FAF5EE',
+              card: '#F3ECE1',
+              border: '#E5DAC8'
+            },
+            f1: {
+              red: '#D62828',
+              dark: '#1E1A16',
+              gold: '#C9973E',
+              goldSoft: '#FCF5E5'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background-color: #FAF6F0;
+      color: #141210;
+      font-family: 'Inter', sans-serif;
+      font-size: 14.5px;
+      touch-action: manipulation;
+      overflow-x: clip;
+      overflow-y: auto;
+      overscroll-behavior-y: auto;
+      -webkit-overflow-scrolling: touch;
+      -webkit-text-size-adjust: 100%;
+    }
+    input, select, textarea, button {
+      touch-action: manipulation;
+    }
+    input {
+      font-size: 16px;
+      color: #141210;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    #fireworksCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 100;
+    }
+    @keyframes slideDownFade {
+      0% { opacity: 0; transform: translateY(-18px) scale(0.96); }
+      15% { opacity: 1; transform: translateY(0) scale(1); }
+      85% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-12px) scale(0.97); }
+    }
+    .toast-animate {
+      animation: slideDownFade 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Family Tree Connectors */
+    .tree-stem {
+      width: 2.5px;
+      height: 16px;
+      background-color: #8C7A5B;
+      margin: 0 auto;
+    }
+    .tree-branch-bar {
+      position: relative;
+      height: 2.5px;
+      background-color: #8C7A5B;
+      width: 66%;
+      margin: 0 auto;
+    }
+    .tree-branch-bar::before,
+    .tree-branch-bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 2.5px;
+      height: 14px;
+      background-color: #8C7A5B;
+    }
+    .tree-branch-bar::before { left: 0; }
+    .tree-branch-bar::after { right: 0; }
+  </style>
+</head>
+<body class="bg-[#FAF6F0] text-[#141210] min-h-screen w-full overflow-x-hidden font-semibold">
+
+  <!-- Explosive Fireworks Canvas -->
+  <canvas id="fireworksCanvas"></canvas>
+
+  <!-- Floating Toast Notification -->
+  <div id="toastContainer" class="fixed top-4 left-4 right-4 z-[120] max-w-md mx-auto pointer-events-none flex flex-col items-center"></div>
+
+  <!-- Full-Width Edge-to-Edge App Shell -->
+  <div class="w-full min-h-screen bg-[#FAF6F0] relative flex flex-col overflow-x-hidden">
+
+    <!-- ========================================================= -->
+    <!-- AUTH SCREEN (Registration & Login with Crisp F1 SVG Logo) -->
+    <!-- ========================================================= -->
+    <div id="authScreen" class="flex-1 flex flex-col justify-center px-3 py-5 w-full">
+      <div class="mx-auto mb-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border-2 border-[#C9973E] shadow-sm">
+        <span class="text-sm">🎆</span>
+        <span class="text-xs font-black tracking-wide text-[#141210] uppercase">Happy New Year 2027</span>
+        <span class="text-sm">✨</span>
+      </div>
+
+      <div class="w-full bg-white rounded-3xl p-4 shadow-lg shadow-stone-900/10 border-2 border-[#D8CBB6]">
+        <div class="flex flex-col items-center mb-4">
+          <div class="w-full max-w-[196px] h-14 flex items-center justify-center">
+            <svg viewBox="0 0 260 64" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Formula 1 Version 2 Logo">
+              <path d="M12 52 L54 14 Q62 7 74 7 L154 7 L142 19 L74 19 Q68 19 63 24 L31 52 Z" fill="#D62828"/>
+              <path d="M48 52 L74 28 Q79 23 86 23 L138 23 L126 35 L86 35 Q83 35 80 38 L65 52 Z" fill="#D62828"/>
+              <path d="M164 7 L188 7 L144 52 L119 52 Z" fill="#141210"/>
+              <rect x="188" y="18" width="58" height="28" rx="8" fill="#C9973E"/>
+              <text x="217" y="38" text-anchor="middle" fill="#141210" font-family="Inter, sans-serif" font-weight="900" font-size="18" letter-spacing="1">V2</text>
+            </svg>
+          </div>
+          <h1 class="text-[22px] font-black tracking-tight text-[#141210] mt-1">Formula 1 <span class="text-[#D62828]">Version 2</span></h1>
+          <p class="text-[13.5px] font-bold text-[#3D3730]">Racing Garage • 26% Daily Return</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#EFE7DA] rounded-2xl mb-4 border border-[#D8CBB6]">
+          <button id="tabRegisterBtn" onclick="setAuthMode('register')" class="py-2.5 rounded-xl text-[13.5px] font-black bg-[#141210] text-white shadow-sm transition-all">
+            Register
+          </button>
+          <button id="tabLoginBtn" onclick="setAuthMode('login')" class="py-2.5 rounded-xl text-[13.5px] font-black text-[#141210] transition-all">
+            Login
+          </button>
+        </div>
+
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+          <div id="fieldFullName">
+            <label class="block text-[12px] font-black text-[#141210] uppercase tracking-wider mb-1">Full Name</label>
+            <input id="inputName" type="text" placeholder="Enter your name" class="w-full px-3.5 py-3 rounded-xl bg-[#FAF6F0] border-2 border-[#D8CBB6] text-[#141210] font-bold focus:outline-none focus:border-[#D62828]" />
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-black text-[#141210] uppercase tracking-wider mb-1">Phone Number</label>
+            <div class="flex items-center bg-[#FAF6F0] border-2 border-[#D8CBB6] rounded-xl overflow-hidden focus-within:border-[#D62828]">
+              <span class="px-3 py-3 text-[13.5px] font-black text-[#141210] bg-[#EFE7DA] border-r-2 border-[#D8CBB6]">+256</span>
+              <input id="inputPhone" type="tel" required placeholder="0758878297 or 770000000" class="w-full px-3.5 py-3 bg-transparent text-[#141210] font-bold focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[12px] font-black text-[#141210] uppercase tracking-wider mb-1">Password</label>
+            <input id="inputPassword" type="password" required placeholder="Enter password" class="w-full px-3.5 py-3 rounded-xl bg-[#FAF6F0] border-2 border-[#D8CBB6] text-[#141210] font-bold focus:outline-none focus:border-[#D62828]" />
+          </div>
+
+          <div id="fieldReferral">
+            <label class="block text-[12px] font-black text-[#141210] uppercase tracking-wider mb-1">Invite Code (Optional)</label>
+            <input id="inputReferral" type="text" placeholder="F1V2-XXXX" class="w-full px-3.5 py-3 rounded-xl bg-[#FAF6F0] border-2 border-[#D8CBB6] text-[#141210] font-bold focus:outline-none focus:border-[#C9973E]" />
+          </div>
+
+          <button id="authSubmitBtn" type="submit" class="w-full py-3.5 mt-1 rounded-xl bg-[#D62828] hover:bg-[#B81D1D] active:scale-[0.98] text-white font-black text-[15px] shadow-md transition-all">
+            Register & Celebrate 🎆
+          </button>
+        </form>
+
+        <button onclick="launchNewYearFireworks(true)" class="w-full mt-3 py-2.5 rounded-xl bg-[#FCF5E5] border-2 border-[#C9973E] text-[13.5px] font-black text-[#141210] flex items-center justify-center gap-2">
+          <span>🎉</span> Replay Fireworks
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MAIN APP CONTAINER (FULL-WIDTH)                           -->
+    <!-- ========================================================= -->
+    <div id="mainApp" class="hidden flex-1 flex flex-col w-full">
+
+      <!-- Full-Width Sticky Top Bar -->
+      <header class="sticky top-0 z-30 w-full bg-[#FAF6F0]/95 backdrop-blur-md border-b-2 border-[#D8CBB6] px-3.5 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-11 h-7 flex items-center justify-center bg-white rounded-lg border-2 border-[#D8CBB6] px-1 shadow-sm shrink-0">
+            <svg viewBox="0 0 180 54" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6 46 L42 12 Q49 6 60 6 L128 6 L118 16 L60 16 Q54 16 50 20 L22 46 Z" fill="#D62828"/>
+              <path d="M36 46 L59 24 Q64 20 70 20 L114 20 L104 30 L70 30 Q67 30 64 33 L50 46 Z" fill="#D62828"/>
+              <path d="M138 6 L160 6 L120 46 L98 46 Z" fill="#141210"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[15.5px] font-black tracking-tight leading-none text-[#141210] truncate">Formula 1 <span class="text-[#D62828]">V2</span></div>
+            <div id="headerSubtitle" class="text-[11.5px] font-extrabold text-[#3D3730] mt-0.5 truncate">Product Showcase</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="adminBadge" class="hidden px-2 py-1 rounded-full bg-[#141210] text-[#FFCC00] text-[10.5px] font-black uppercase tracking-wide border border-[#C9973E]">ADMIN</span>
+          <button onclick="switchTab('wallet')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[#141210] shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+            <span id="headerBalance" class="text-[13px] font-black text-[#141210]">UGX 00</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Edge-to-Edge Scrollable Main Content -->
+      <main class="flex-1 w-full px-3.5 pt-2.5 pb-[136px] overflow-x-clip overflow-y-visible" style="touch-action: pan-y;">
+
+        <!-- ======================= HOME TAB (PRODUCT PAGE) ======================= -->
+        <section id="tab-home" class="space-y-2.5 w-full">
+          <!-- Compact Top Cream Balance & Quick Action Bar -->
+          <div class="bg-[#141210] text-white rounded-2xl p-3 shadow-md border-2 border-[#141210]">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[11.5px] font-extrabold text-[#F3ECE1] uppercase tracking-wider">Available Balance</div>
+                <div id="homeBalance" class="text-[23px] font-black tracking-tight leading-tight mt-0.5 text-white">UGX 00</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-[#FFCC00] text-[#141210] text-[11.5px] font-black shrink-0">26% Daily</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <button onclick="openWalletSection('deposit')" class="py-2.5 rounded-xl bg-[#D62828] hover:bg-[#B81D1D] active:scale-[0.98] text-white text-[14px] font-black transition-all">
+                + Deposit
+              </button>
+              <button onclick="openWalletSection('withdraw')" class="py-2.5 rounded-xl bg-white text-[#141210] hover:bg-[#FAF6F0] active:scale-[0.98] text-[14px] font-black transition-all">
+                ↓ Withdraw
+              </button>
+            </div>
+          </div>
+
+          <!-- Cream-Styled Daily Check-In (+UGX 500) -->
+          <div class="bg-[#EFE7DA] border-2 border-[#D8CBB6] rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-white border-2 border-[#D8CBB6] flex items-center justify-center text-xl shrink-0">🎁</div>
+              <div class="min-w-0">
+                <div class="text-[14.5px] font-black text-[#141210] leading-tight">Daily Check-In</div>
+                <div id="checkInStatusText" class="text-[12.5px] font-bold text-[#2D2822] truncate">Claim +UGX 500 today</div>
+              </div>
+            </div>
+            <button id="checkInBtn" onclick="claimDailyCheckIn()" class="px-4 py-2.5 rounded-xl bg-[#141210] text-[#FFCC00] text-[13px] font-black shrink-0 active:scale-95 transition-all">
+              Check In
+            </button>
+          </div>
+
+          <!-- Product Catalog Header -->
+          <div class="flex items-center justify-between px-0.5 pt-0.5">
+            <h2 class="text-[18.5px] font-black tracking-tight text-[#141210]">Racing Plans</h2>
+            <span class="text-[12.5px] font-black text-[#D62828]">4 Real Cars • 26% Daily</span>
+          </div>
+
+          <!-- 4 Real Supercar Product Cards directly on HOME -->
+          <div id="homeProductsContainer" class="space-y-2.5 w-full"></div>
+        </section>
+
+        <!-- ======================= CARS / GARAGE TAB ======================= -->
+        <section id="tab-cars" class="hidden space-y-2.5 w-full">
+          <div class="relative h-28 rounded-2xl overflow-hidden border-2 border-[#D8CBB6] shadow-sm bg-stone-900">
+            <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=80" alt="Porsche GT"
+              onerror="this.src='https://placehold.co/900x320/141210/FFCC00?text=Racing+Garage'"
+              class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
+            <div class="absolute bottom-2.5 left-3 right-3 flex items-end justify-between">
+              <div>
+                <h2 class="text-[20px] font-black text-white leading-none">Racing Garage</h2>
+                <p class="text-[12.5px] font-bold text-[#FFCC00] mt-1">Filter 7-Day & 20-Day Plans</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white text-[#141210] text-[11.5px] font-black">4 Cars</span>
+            </div>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <button data-filter="all" onclick="filterCars('all')" class="car-filter-btn px-4 py-2 rounded-full text-[13px] font-black bg-[#141210] text-white shrink-0">All (4)</button>
+            <button data-filter="14" onclick="filterCars('14')" class="car-filter-btn px-4 py-2 rounded-full text-[13px] font-black bg-[#EFE7DA] text-[#141210] border border-[#D8CBB6] shrink-0">14-Day Sprint</button>
+            <button data-filter="20" onclick="filterCars('20')" class="car-filter-btn px-4 py-2 rounded-full text-[13px] font-black bg-[#EFE7DA] text-[#141210] border border-[#D8CBB6] shrink-0">20-Day Endurance</button>
+          </div>
+
+          <div id="carsContainer" class="space-y-2.5 w-full"></div>
+
+          <div class="bg-[#EFE7DA] rounded-2xl p-3 border-2 border-[#D8CBB6] space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[15.5px] font-black text-[#141210]">Your Active Cars</h3>
+              <button onclick="claimDailyProfit()" class="px-3 py-1.5 rounded-xl bg-[#141210] text-[#FFCC00] text-[12.5px] font-black active:scale-95">Claim 26%</button>
+            </div>
+            <div id="homeActiveList" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- ======================= WALLET TAB (MULTI-STEP DEPOSIT) ======================= -->
+        <section id="tab-wallet" class="hidden space-y-2.5 w-full">
+          <div class="relative h-28 rounded-2xl overflow-hidden border-2 border-[#D8CBB6] shadow-sm bg-stone-900">
+            <img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=80" alt="Luxury Sports Car"
+              onerror="this.src='https://placehold.co/900x320/141210/FFCC00?text=Wallet'"
+              class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent"></div>
+            <div class="absolute inset-y-0 left-3.5 flex flex-col justify-center">
+              <div class="text-[12px] font-black text-[#FFCC00] uppercase tracking-wider">Wallet Balance</div>
+              <div id="walletBalance" class="text-[23px] font-black text-white leading-tight mt-0.5">UGX 00</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#EFE7DA] rounded-2xl border border-[#D8CBB6]">
+            <button id="walletDepTabBtn" onclick="setWalletTab('deposit')" class="py-2.5 rounded-xl text-[14px] font-black bg-[#141210] text-white shadow-sm">
+              Deposit
+            </button>
+            <button id="walletWdrTabBtn" onclick="setWalletTab('withdraw')" class="py-2.5 rounded-xl text-[14px] font-black text-[#141210]">
+              Withdraw
+            </button>
+          </div>
+
+          <!-- MULTI-STEP DEPOSIT PANEL -->
+          <div id="walletDepositPanel" class="bg-white rounded-2xl p-3.5 border-2 border-[#D8CBB6] space-y-3">
+            <!-- Stepper Indicator -->
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[11.5px] font-black">
+              <div id="stepBadge1" class="py-1.5 rounded-lg bg-[#141210] text-[#FFCC00]">1. Details</div>
+              <div id="stepBadge2" class="py-1.5 rounded-lg bg-[#EFE7DA] text-[#3D3730]">2. Send (30m)</div>
+              <div id="stepBadge3" class="py-1.5 rounded-lg bg-[#EFE7DA] text-[#3D3730]">3. Tx ID</div>
+            </div>
+
+            <!-- STEP 1: Amount, Phone, Network + Proceed -->
+            <div id="depositStep1" class="space-y-3">
+              <div class="flex items-center justify-between text-[13px] font-black text-[#141210]">
+                <span id="depositMinLabel">Min: UGX 48,000</span>
+                <span id="depositMaxLabel">Max: UGX 200,000</span>
+              </div>
+
+              <!-- Real Brand Logos: MTN & Airtel -->
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="selectPayMethod('MTN')" id="payMtnBtn" class="p-2.5 rounded-xl border-2 border-[#141210] bg-[#FFCC00] text-[#141210] flex items-center justify-center gap-2 shadow-sm transition-all">
+                  <span class="w-8 h-8 rounded-lg bg-[#004F71] text-[#FFCC00] font-black text-[11px] flex items-center justify-center border border-[#141210] shrink-0">MTN</span>
+                  <span class="text-[13.5px] font-black">MTN MoMo</span>
+                </button>
+                <button type="button" onclick="selectPayMethod('Airtel')" id="payAirtelBtn" class="p-2.5 rounded-xl border-2 border-[#D8CBB6] bg-white text-[#141210] flex items-center justify-center gap-2 transition-all">
+                  <span class="w-8 h-8 rounded-lg bg-[#E60000] text-white font-black text-[14px] flex items-center justify-center shrink-0">a</span>
+                  <span class="text-[13.5px] font-black">Airtel Money</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" onclick="setDepositAmount(48000)" class="py-2 rounded-xl bg-[#EFE7DA] border border-[#D8CBB6] text-[13px] font-black text-[#141210]">48k</button>
+                <button type="button" onclick="setDepositAmount(90000)" class="py-2 rounded-xl bg-[#EFE7DA] border border-[#D8CBB6] text-[13px] font-black text-[#141210]">90k</button>
+                <button type="button" onclick="setDepositAmount(140000)" class="py-2 rounded-xl bg-[#EFE7DA] border border-[#D8CBB6] text-[13px] font-black text-[#141210]">140k</button>
+                <button type="button" onclick="setDepositAmount(200000)" class="py-2 rounded-xl bg-[#EFE7DA] border border-[#D8CBB6] text-[13px] font-black text-[#141210]">200k</button>
+              </div>
+
+              <div>
+                <label class="block text-[12px] font-black text-[#141210] uppercase mb-1">Deposit Amount (UGX)</label>
+                <input id="depositInput" type="number" min="48000" max="200000" placeholder="Enter 48,000 - 200,000" class="w-full px-3.5 py-3 rounded-xl bg-[#FAF6F0] border-2 border-[#D8CBB6] font-black text-[#141210] focus:outline-none focus:border-[#D62828]" />
+              </div>
+
+              <div>
+                <label class="block text-[12px] font-black text-[#141210] uppercase mb-1">Sender Phone Number</label>
+                <input id="depositPhoneInput" type="tel" placeholder="e.g. 0770000000" class="w-full px-3.5 py-3 rounded-xl bg-[#FAF6F0] border-2 border-[#D8CBB6] font-black text-[#141210] focus:outline-none focus:border-[#D62828]" />
+              </div>
+
+              <button type="button" onclick="proceedDepositStep()" class="w-full py-3.5 rounded-xl bg-[#D62828] hover:bg-[#B81D1D] active:scale-[0.98] text-white font-black text-[15px] shadow-sm">
+                Proceed to Payment →
+              </button>
+            </div>
+
+            <!-- STEP 2 & 3: Payment Instructions + 30-Min Timer + Transaction ID Submit -->
+            <div id="depositStep2" class="hidden space-y-3">
+              <div class="rounded-2xl bg-[#FCF5E5] border-2 border-[#C9973E] p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div id="instructionNetworkBadge" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#FFCC00] border border-[#141210] text-[#141210] text-[12px] font-black">
+                    MTN MoMo
+                  </div>
+                  <div class="px-2.5 py-1 rounded-lg bg-[#141210] text-[#FFCC00] text-[12.5px] font-black tabular-nums">
+                    Expires: <span id="depositTimerText">30:00</span>
+                  </div>
+                </div>
+
+                <div class="text-[14.5px] font-black text-[#141210] leading-snug">
+                  Send money to <span class="text-[#D62828] underline">0758878297 Shakila Nantongo</span>
+                </div>
+                <p class="text-[12.5px] font-bold text-[#2D2822]">
+                  Payment expires in 30 minutes. Complete your transfer from <span id="summarySenderPhone" class="font-black text-[#141210]"></span> for <span id="summaryDepositAmount" class="font-black text-[#141210]"></span>.
+                </p>
+
+                <div class="flex items-center justify-between bg-white rounded-xl px-3 py-2 border-2 border-[#D8CBB6]">
+                  <div>
+                    <div class="text-[10.5px] font-black text-[#3D3730] uppercase">Recipient</div>
+                    <div class="text-[14px] font-black text-[#141210]">0758878297 • Shakila Nantongo</div>
+                  </div>
+                  <button type="button" onclick="copyText('0758878297', 'Recipient number copied!')" class="px-3 py-1.5 rounded-lg bg-[#141210] text-white text-[12px] font-black">
+                    Copy
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[12px] font-black text-[#141210] uppercase mb-1">Transaction ID (MoMo / Airtel Ref)</label>
+                <input id="depositTxIdInput" type="text" placeholder="Enter your Transaction ID" class="w-full px-3.5 py-3 rounded-xl bg-[#FAF6F0] border-2 border-[#141210] font-black text-[#141210] focus:outline-none focus:border-[#D62828]" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="resetDepositStep()" class="py-3 rounded-xl bg-[#EFE7DA] border-2 border-[#D8CBB6] text-[#141210] font-black text-[13.5px]">
+                  ← Back
+                </button>
+                <button type="button" onclick="submitPendingDeposit()" class="py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-[14px] shadow-sm">
+                  Submit Deposit
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Withdraw Panel -->
+          <div id="walletWithdrawPanel" class="hidden bg-white rounded-2xl p-3.5 border-2 border-[#D8CBB6] space-y-3">
+            <div class="flex items-center justify-between text-[13px] font-black text-[#141210]">
+              <span>Min: UGX 6,000</span>
+              <span class="text-[#D62828]">Fee: 3%</span>
+            </div>
+
+            <input id="withdrawInput" type="number" min="6000" oninput="updateWithdrawCalc()" placeholder="Minimum 6,000" class="w-full px-3.5 py-3 rounded-xl bg-[#FAF6F0] border-2 border-[#D8CBB6] font-black text-[#141210] focus:outline-none focus:border-[#D62828]" />
+
+            <div class="bg-[#EFE7DA] rounded-xl p-3 space-y-1.5 text-[13px] border border-[#D8CBB6]">
+              <div class="flex justify-between">
+                <span class="font-bold text-[#2D2822]">Requested</span>
+                <span id="calcReq" class="font-black text-[#141210]">UGX 00</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="font-bold text-[#2D2822]">Fee (3%)</span>
+                <span id="calcFee" class="font-black text-[#D62828]">- UGX 00</span>
+              </div>
+              <div class="border-t border-[#D8CBB6] pt-1.5 flex justify-between text-[14px]">
+                <span class="font-black text-[#141210]">Net Received</span>
+                <span id="calcNet" class="font-black text-emerald-800">UGX 00</span>
+              </div>
+            </div>
+
+            <button onclick="submitWithdraw()" class="w-full py-3 rounded-xl bg-[#141210] text-[#FFCC00] font-black text-[15px]">
+              Request Withdrawal
+            </button>
+          </div>
+
+          <!-- Transaction History -->
+          <div class="bg-[#EFE7DA] rounded-2xl p-3 border-2 border-[#D8CBB6]">
+            <h3 class="text-[15.5px] font-black text-[#141210] mb-2">Transaction History</h3>
+            <div id="txList" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- ======================= TEAM / FAMILY TREE TAB ======================= -->
+        <section id="tab-team" class="hidden space-y-2.5 w-full">
+          <div class="relative h-28 rounded-2xl overflow-hidden border-2 border-[#D8CBB6] shadow-sm bg-stone-900">
+            <img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=80" alt="Sports Car Team"
+              onerror="this.src='https://placehold.co/900x320/141210/FFCC00?text=Team+Tree'"
+              class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent"></div>
+            <div class="absolute inset-y-0 left-3.5 flex flex-col justify-center">
+              <div class="text-[12px] font-black text-[#FFCC00] uppercase tracking-wider">Referral Network</div>
+              <h2 class="text-[20px] font-black text-white leading-tight">Family Tree</h2>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white rounded-2xl p-3 border-2 border-[#D8CBB6]">
+              <div class="text-[11.5px] font-black text-[#3D3730] uppercase">LV1 Direct</div>
+              <div class="text-[20px] font-black text-[#D62828] mt-0.5">10%</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border-2 border-[#D8CBB6]">
+              <div class="text-[11.5px] font-black text-[#3D3730] uppercase">LV2 Indirect</div>
+              <div class="text-[20px] font-black text-[#141210] mt-0.5">3%</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3 border-2 border-[#D8CBB6]">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[12px] font-black text-[#141210] uppercase">Your Invite Link</span>
+              <span id="teamInvitesDisplay" class="text-[13px] font-black text-[#D62828]">0 Invited</span>
+            </div>
+            <div class="flex items-center gap-2 bg-[#FAF6F0] rounded-xl p-1 pl-3 border-2 border-[#D8CBB6]">
+              <input id="refLinkInput" type="text" readonly value="./?ref=F1V2-0001" class="w-full bg-transparent text-[13px] font-bold text-[#141210] focus:outline-none truncate" />
+              <button onclick="copyReferralLink()" class="px-4 py-2 rounded-lg bg-[#D62828] text-white text-[13px] font-black shrink-0">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <!-- VISUAL FAMILY TREE DIAGRAM -->
+          <div class="bg-[#EFE7DA] rounded-2xl p-3.5 border-2 border-[#D8CBB6]">
+            <div class="text-center mb-2.5">
+              <span class="text-[12px] font-black uppercase tracking-wider text-[#141210]">Referral Hierarchy</span>
+            </div>
+
+            <div class="flex justify-center">
+              <div class="bg-[#141210] text-white px-5 py-2.5 rounded-2xl border-2 border-[#FFCC00] shadow-sm text-center min-w-[136px]">
+                <div class="text-[10.5px] font-black text-[#FFCC00] uppercase">Root Node</div>
+                <div id="treeRootName" class="text-[14.5px] font-black truncate">You</div>
+              </div>
+            </div>
+
+            <div class="tree-stem"></div>
+            <div class="tree-branch-bar"></div>
+
+            <div class="grid grid-cols-2 gap-2.5 mt-3.5">
+              <div class="flex flex-col items-center">
+                <div class="w-full bg-white rounded-xl p-2.5 border-2 border-[#D62828]/40 shadow-sm text-center">
+                  <span class="inline-block px-2 py-0.5 rounded bg-[#D62828] text-white text-[11px] font-black">LV1 • 10%</span>
+                  <div class="text-[13px] font-black text-[#141210] mt-1">Open Slot</div>
+                  <div class="text-[11px] font-bold text-[#3D3730]">0 Invited</div>
+                </div>
+                <div class="tree-stem"></div>
+                <div class="grid grid-cols-2 gap-1.5 w-full">
+                  <div class="bg-white rounded-lg p-2 border-2 border-dashed border-[#8C7A5B] text-center">
+                    <div class="text-[10px] font-black text-[#141210]">LV2 • 3%</div>
+                    <div class="text-[11px] font-bold text-[#3D3730]">Open</div>
+                  </div>
+                  <div class="bg-white rounded-lg p-2 border-2 border-dashed border-[#8C7A5B] text-center">
+                    <div class="text-[10px] font-black text-[#141210]">LV2 • 3%</div>
+                    <div class="text-[11px] font-bold text-[#3D3730]">Open</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center">
+                <div class="w-full bg-white rounded-xl p-2.5 border-2 border-[#D62828]/40 shadow-sm text-center">
+                  <span class="inline-block px-2 py-0.5 rounded bg-[#D62828] text-white text-[11px] font-black">LV1 • 10%</span>
+                  <div class="text-[13px] font-black text-[#141210] mt-1">Open Slot</div>
+                  <div class="text-[11px] font-bold text-[#3D3730]">0 Invited</div>
+                </div>
+                <div class="tree-stem"></div>
+                <div class="grid grid-cols-2 gap-1.5 w-full">
+                  <div class="bg-white rounded-lg p-2 border-2 border-dashed border-[#8C7A5B] text-center">
+                    <div class="text-[10px] font-black text-[#141210]">LV2 • 3%</div>
+                    <div class="text-[11px] font-bold text-[#3D3730]">Open</div>
+                  </div>
+                  <div class="bg-white rounded-lg p-2 border-2 border-dashed border-[#8C7A5B] text-center">
+                    <div class="text-[10px] font-black text-[#141210]">LV2 • 3%</div>
+                    <div class="text-[11px] font-bold text-[#3D3730]">Open</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[#EFE7DA] rounded-2xl p-3 border-2 border-[#D8CBB6]">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-[15.5px] font-black text-[#141210]">VIP Rewards Ladder</h3>
+              <span class="text-[12px] font-black text-[#141210]">10 Tiers</span>
+            </div>
+            <div id="vipLadderContainer" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- ======================= PROFILE TAB ======================= -->
+        <section id="tab-profile" class="hidden space-y-2.5 w-full">
+          <div class="relative h-28 rounded-2xl overflow-hidden border-2 border-[#D8CBB6] shadow-sm bg-stone-900">
+            <img src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=80" alt="Motorsport Supercar"
+              onerror="this.src='https://placehold.co/900x320/141210/FFCC00?text=Profile'"
+              class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent"></div>
+            <div class="absolute bottom-3 left-3 right-3 flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-[#FFCC00] text-[#141210] flex items-center justify-center text-lg font-black shadow border-2 border-[#141210]">F1</div>
+              <div class="min-w-0">
+                <h2 id="profileName" class="text-[18px] font-black text-white truncate">Driver</h2>
+                <p id="profilePhone" class="text-[12.5px] font-bold text-[#FAF6F0]">+256 770 000 000</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-[#EFE7DA] rounded-2xl p-3 border-2 border-[#D8CBB6]">
+              <div class="text-[12px] font-black text-[#2D2822]">Total Earned</div>
+              <div id="profileEarnings" class="text-[16px] font-black text-emerald-800 mt-0.5">UGX 00</div>
+            </div>
+            <div class="bg-[#EFE7DA] rounded-2xl p-3 border-2 border-[#D8CBB6]">
+              <div class="text-[12px] font-black text-[#2D2822]">Active Cars</div>
+              <div id="profileCars" class="text-[16px] font-black text-[#141210] mt-0.5">0</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border-2 border-[#D8CBB6] overflow-hidden divide-y divide-[#D8CBB6]">
+            <button onclick="switchTab('cars')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+              <span class="text-[14px] font-black text-[#141210]">🏎️ Racing Garage (4 Plans)</span>
+              <span class="text-[#141210] text-lg font-black">›</span>
+            </button>
+            <button onclick="openWalletSection('deposit')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+              <span class="text-[14px] font-black text-[#141210]">💰 Deposit Funds (MTN / Airtel)</span>
+              <span class="text-[#141210] text-lg font-black">›</span>
+            </button>
+            <button onclick="openWalletSection('withdraw')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+              <span class="text-[14px] font-black text-[#141210]">🏦 Withdraw (3% fee)</span>
+              <span class="text-[#141210] text-lg font-black">›</span>
+            </button>
+            <button onclick="switchTab('team')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+              <span class="text-[14px] font-black text-[#141210]">🌳 Family Tree & VIP</span>
+              <span class="text-[#141210] text-lg font-black">›</span>
+            </button>
+            <button id="profileAdminBtn" onclick="switchTab('admin')" class="hidden w-full px-4 py-3.5 flex items-center justify-between text-left bg-[#FCF5E5]">
+              <span class="text-[14px] font-black text-[#D62828]">🛡️ Admin Control Panel</span>
+              <span class="text-[#D62828] text-lg font-black">›</span>
+            </button>
+          </div>
+
+          <button onclick="logout()" class="w-full py-3 rounded-xl bg-[#D62828] text-white font-black text-[14px] shadow-sm">
+            Log Out / Switch Account
+          </button>
+        </section>
+
+        <!-- ======================= COMPLETE ADMIN PANEL (0758878297 / Prince700) ======================= -->
+        <section id="tab-admin" class="hidden space-y-2.5 w-full">
+          <div class="bg-[#141210] text-white rounded-2xl p-3.5 border-2 border-[#FFCC00] shadow-md">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-black text-[#FFCC00] uppercase tracking-wider">Authorized Admin</div>
+                <h2 class="text-[20px] font-black leading-tight">Control Panel</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-[#D62828] text-white text-[11px] font-black">0758878297</span>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white rounded-xl p-3 border-2 border-[#D8CBB6]">
+              <div class="text-[11px] font-black text-[#3D3730] uppercase">Pending Deposits</div>
+              <div id="adminPendingDepCount" class="text-[20px] font-black text-[#D62828] mt-0.5">0</div>
+            </div>
+            <div class="bg-white rounded-xl p-3 border-2 border-[#D8CBB6]">
+              <div class="text-[11px] font-black text-[#3D3730] uppercase">Approved Revenue</div>
+              <div id="adminApprovedRevenue" class="text-[17px] font-black text-emerald-800 mt-0.5">UGX 00</div>
+            </div>
+            <div class="bg-white rounded-xl p-3 border-2 border-[#D8CBB6]">
+              <div class="text-[11px] font-black text-[#3D3730] uppercase">Pending Withdraws</div>
+              <div id="adminPendingWdrCount" class="text-[20px] font-black text-[#141210] mt-0.5">0</div>
+            </div>
+            <div class="bg-white rounded-xl p-3 border-2 border-[#D8CBB6]">
+              <div class="text-[11px] font-black text-[#3D3730] uppercase">Active Drivers</div>
+              <div id="adminUsersCount" class="text-[20px] font-black text-[#141210] mt-0.5">1</div>
+            </div>
+          </div>
+
+          <!-- Deposit Verification Queue -->
+          <div class="bg-[#EFE7DA] rounded-2xl p-3 border-2 border-[#D8CBB6] space-y-2">
+            <h3 class="text-[15px] font-black text-[#141210]">Deposit Verification Queue</h3>
+            <div class="mt-3">
+        <h3 class="text-[14px] font-black mb-2">Registered Users Across Devices</h3>
+        <div id="onlineUsersList" class="space-y-2"><div class="text-xs">Loading users...</div></div>
+      </div>
+      <div id="adminDepositsQueue" class="space-y-2"></div>
+          </div>
+
+          <!-- Withdrawal Queue -->
+          <div class="bg-[#EFE7DA] rounded-2xl p-3 border-2 border-[#D8CBB6] space-y-2">
+            <h3 class="text-[15px] font-black text-[#141210]">Withdrawal Queue (3% Fee)</h3>
+            <div id="adminWithdrawalsQueue" class="space-y-2"></div>
+          </div>
+
+          <!-- Plan & System Controls -->
+          <div class="bg-white rounded-2xl p-3 border-2 border-[#D8CBB6] space-y-2.5">
+            <h3 class="text-[15px] font-black text-[#141210]">Plan & System Controls</h3>
+            <div id="adminPlanToggles" class="space-y-1.5"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="exportSystemState()" class="py-2.5 rounded-xl bg-[#141210] text-[#FFCC00] text-[12.5px] font-black">Export JSON</button>
+              <button onclick="resetSystemData()" class="py-2.5 rounded-xl bg-[#D62828] text-white text-[12.5px] font-black">Reset Data</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- EXTRA LARGE FULL-WIDTH BOTTOM NAVIGATION BAR (90px)       -->
+      <!-- ========================================================= -->
+      <nav class="fixed bottom-3 left-3.5 right-3.5 h-[86px] bg-white/98 backdrop-blur-md border-2 border-[#D8CBB6] rounded-3xl shadow-[0_8px_28px_rgba(20,18,16,0.14)] z-40 px-1.5 flex items-center justify-around">
+        <button data-nav="home" onclick="switchTab('home')" class="nav-btn flex-1 h-full flex flex-col items-center justify-center gap-1 rounded-2xl transition-all">
+          <span class="nav-icon-wrap px-3.5 py-1.5 rounded-full flex items-center justify-center transition-all">
+            <svg class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/></svg>
+          </span>
+          <span class="text-[12px] font-black leading-none">Home</span>
+        </button>
+
+        <button data-nav="cars" onclick="switchTab('cars')" class="nav-btn flex-1 h-full flex flex-col items-center justify-center gap-1 rounded-2xl transition-all">
+          <span class="nav-icon-wrap px-3.5 py-1.5 rounded-full flex items-center justify-center transition-all">
+            <svg class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l1.5-5.5A2 2 0 017.4 9h9.2a2 2 0 011.9 1.5L20 16M3 16h18v3a1 1 0 01-1 1h-1a1 1 0 01-1-1v-1H6v1a1 1 0 01-1 1H4a1 1 0 01-1-1v-3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>
+          </span>
+          <span class="text-[12px] font-black leading-none">Cars</span>
+        </button>
+
+        <button data-nav="wallet" onclick="switchTab('wallet')" class="nav-btn flex-1 h-full flex flex-col items-center justify-center gap-1 rounded-2xl transition-all">
+          <span class="nav-icon-wrap px-3.5 py-1.5 rounded-full flex items-center justify-center transition-all">
+            <svg class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 12.5h2M3 10h18"/></svg>
+          </span>
+          <span class="text-[12px] font-black leading-none">Wallet</span>
+        </button>
+
+        <button data-nav="team" onclick="switchTab('team')" class="nav-btn flex-1 h-full flex flex-col items-center justify-center gap-1 rounded-2xl transition-all">
+          <span class="nav-icon-wrap px-3.5 py-1.5 rounded-full flex items-center justify-center transition-all">
+            <svg class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a3.5 3.5 0 010 6.75"/></svg>
+          </span>
+          <span class="text-[12px] font-black leading-none">Team</span>
+        </button>
+
+        <button id="navAdminBtn" data-nav="admin" onclick="switchTab('admin')" class="hidden nav-btn flex-1 h-full flex flex-col items-center justify-center gap-1 rounded-2xl transition-all">
+          <span class="nav-icon-wrap px-3.5 py-1.5 rounded-full flex items-center justify-center transition-all">
+            <svg class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/></svg>
+          </span>
+          <span class="text-[12px] font-black leading-none">Admin</span>
+        </button>
+
+        <button data-nav="profile" onclick="switchTab('profile')" class="nav-btn flex-1 h-full flex flex-col items-center justify-center gap-1 rounded-2xl transition-all">
+          <span class="nav-icon-wrap px-3.5 py-1.5 rounded-full flex items-center justify-center transition-all">
+            <svg class="w-[26px] h-[26px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 21a8 8 0 0116 0"/></svg>
+          </span>
+          <span class="text-[12px] font-black leading-none">Profile</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'f1v2_state_v4';
+    const API_BASE = '';
+    let authToken = null;
+    let apiReady = false;
+
+    const CARS_DATA = [
+      { id: 'mclaren-mcl38', name: 'McLaren MCL38 Turbo', durationDays: 14, label: '14-Day Sprint', price: 48000, daily: 12480, total: 174720, image: 'https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1000&q=80' },
+      { id: 'redbull-rb20', name: 'Red Bull RB20 Apex', durationDays: 14, label: '14-Day Sprint', price: 90000, daily: 23400, total: 327600, image: 'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=1000&q=80' },
+      { id: 'ferrari-sf24', name: 'Ferrari SF-24 Monza', durationDays: 20, label: '20-Day Endurance', price: 140000, daily: 36400, total: 728000, image: 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1000&q=80' },
+      { id: 'mercedes-w15', name: 'Mercedes-AMG W15 Silver', durationDays: 20, label: '20-Day Endurance', price: 200000, daily: 52000, total: 1040000, image: 'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=1000&q=80' }
+    ];
+
+    const VIP_TIERS = [
+      { invites: 2, reward: 10000 }, { invites: 5, reward: 50000 }, { invites: 10, reward: 120000 },
+      { invites: 15, reward: 200000 }, { invites: 20, reward: 260000 }, { invites: 25, reward: 340000 },
+      { invites: 30, reward: 500000 }, { invites: 37, reward: 700000 }, { invites: 44, reward: 900000 },
+      { invites: 50, reward: 1000000 }
+    ];
+
+    const defaultState = () => ({
+      authMode: 'register',
+      loggedIn: false,
+      user: { name: 'Driver', phone: '+256 770 000 000', refCode: 'F1V2-0001' },
+      referredBy: null,
+      balance: 0,
+      totalEarned: 0,
+      totalInvested: 0,
+      activeInvestments: [],
+      transactions: [],
+      depositQueue: [],
+      withdrawalQueue: [],
+      disabledPlans: [],
+      approvedInvites: 0,
+      claimedVips: [],
+      lastCheckInDate: null,
+      payMethod: 'MTN',
+      currentFilter: 'all',
+      activeTab: 'home',
+      draftDeposit: null
+    });
+
+    let state = defaultState();
+    let depositTimerInterval = null;
+
+    async function apiRequest(path, options = {}) {
+      if (!navigator.onLine) throw new Error('Internet connection required. Please reconnect and try again.');
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (authToken) headers.Authorization = 'Bearer ' + authToken;
+      const response = await fetch(API_BASE + path, { ...options, headers, credentials: 'same-origin' });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Server request failed.');
+      return payload;
+    }
+
+    async function loadState() {
+      const saved = await apiRequest('/api/me');
+      authToken = saved.token || authToken;
+      state = { ...defaultState(), ...(saved.state || {}), user: saved.user || (saved.state || {}).user || defaultState().user };
+      state.loggedIn = true;
+      state.isAdmin = !!saved.is_admin;
+      apiReady = true;
+    }
+
+    function saveState() {
+      if (!authToken || !apiReady) return;
+      apiRequest('/api/state', { method: 'PUT', body: JSON.stringify({ state }) })
+        .catch(err => showToast(err.message || 'Could not sync with server.', 'error'));
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    const fmtUGX = (n) => {
+      const val = Math.round(Number(n) || 0);
+      return val === 0 ? 'UGX 00' : 'UGX ' + val.toLocaleString('en-US');
+    };
+
+    const normalizePhone = (p) => String(p || '').replace(/\D/g, '').replace(/^256/, '0');
+    const getTodayKey = () => new Date().toISOString().slice(0, 10);
+
+    function getInviteCode() {
+      if (!state.user) state.user = { name: 'Driver', phone: '+256 770 000 000', refCode: 'F1V2-0001' };
+      if (!state.user.refCode) {
+        const digits = (state.user.phone || '').replace(/\D/g, '').slice(-4).padStart(4, '0');
+        state.user.refCode = `F1V2-${digits}`;
+      }
+      return state.user.refCode;
+    }
+
+    function buildInviteUrl() {
+      const code = encodeURIComponent(getInviteCode());
+      try {
+        const loc = window.location;
+        if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:') && loc.origin && loc.origin !== 'null') {
+          return `${loc.origin}${loc.pathname}?ref=${code}`;
+        }
+      } catch (e) {}
+      return `./?ref=${code}`;
+    }
+
+    function captureIncomingReferral() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const ref = (params.get('ref') || '').trim();
+        if (ref) {
+          state.referredBy = ref;
+          const refInput = document.getElementById('inputReferral');
+          if (refInput && !refInput.value) refInput.value = ref;
+        }
+      } catch (e) {}
+    }
+
+    function showToast(message, type = 'dark') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const styles = {
+        dark: 'bg-[#141210] text-white border-[#FFCC00]',
+        success: 'bg-emerald-800 text-white border-emerald-400',
+        error: 'bg-[#D62828] text-white border-white',
+        gold: 'bg-[#141210] text-[#FFCC00] border-[#FFCC00]'
+      };
+      el.className = `toast-animate w-full mb-1.5 px-4 py-3 rounded-2xl border-2 shadow-xl text-[13.5px] font-black text-center whitespace-normal break-words leading-snug ${styles[type] || styles.dark}`;
+      el.textContent = message;
+      container.innerHTML = '';
+      container.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 3400);
+    }
+
+    function copyText(text, msg) {
+      const temp = document.createElement('input');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand('copy'); showToast(msg || 'Copied!', 'success'); } catch (e) {}
+      temp.remove();
+    }
+
+    // Fireworks
+    const fwCanvas = document.getElementById('fireworksCanvas');
+    const fwCtx = fwCanvas.getContext('2d');
+    let fwParticles = [], fwAnimId = null;
+    function resizeFwCanvas() { fwCanvas.width = window.innerWidth; fwCanvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeFwCanvas);
+    window.addEventListener('offline', () => showToast('Internet disconnected. Reconnect to continue syncing.', 'error'));
+    window.addEventListener('online', () => showToast('Internet connection restored.', 'success'));
+
+    function createBurst(x, y, count = 42) {
+      const palette = ['#D62828', '#FFCC00', '#C9973E', '#FFFFFF', '#10B981'];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = Math.random() * 5.2 + 1.6;
+        fwParticles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 1, alpha: 1, decay: Math.random() * 0.018 + 0.013, size: Math.random() * 3.5 + 2, color: palette[i % palette.length], isConfetti: i % 3 === 0 });
+      }
+    }
+
+    function animateFireworks() {
+      fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+      fwParticles = fwParticles.filter(p => p.alpha > 0.02);
+      for (const p of fwParticles) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.085; p.vx *= 0.985; p.alpha -= p.decay;
+        fwCtx.save(); fwCtx.globalAlpha = Math.max(0, p.alpha); fwCtx.fillStyle = p.color;
+        if (p.isConfetti) fwCtx.fillRect(p.x, p.y, p.size * 1.4, p.size * 0.8);
+        else { fwCtx.beginPath(); fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2); fwCtx.fill(); }
+        fwCtx.restore();
+      }
+      if (fwParticles.length > 0) fwAnimId = requestAnimationFrame(animateFireworks);
+      else { fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height); fwAnimId = null; }
+    }
+
+    function launchNewYearFireworks(withToast = false) {
+      resizeFwCanvas();
+      const w = fwCanvas.width, h = fwCanvas.height;
+      [[w * 0.25, h * 0.26, 42], [w * 0.75, h * 0.24, 42], [w * 0.5, h * 0.18, 54]].forEach(([bx, by, c], i) => {
+        setTimeout(() => { createBurst(bx, by, c); if (!fwAnimId) animateFireworks(); }, i * 200);
+      });
+      if (withToast) showToast('🎆 Happy New Year 2027! Welcome to Formula 1 V2!', 'gold');
+    }
+
+    // Auth with Admin Check (0758878297 / Prince700)
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('tabRegisterBtn').className = isReg ? 'py-2.5 rounded-xl text-[13.5px] font-black bg-[#141210] text-white shadow-sm' : 'py-2.5 rounded-xl text-[13.5px] font-black text-[#141210]';
+      document.getElementById('tabLoginBtn').className = !isReg ? 'py-2.5 rounded-xl text-[13.5px] font-black bg-[#141210] text-white shadow-sm' : 'py-2.5 rounded-xl text-[13.5px] font-black text-[#141210]';
+      document.getElementById('fieldFullName').classList.toggle('hidden', !isReg);
+      document.getElementById('fieldReferral').classList.toggle('hidden', !isReg);
+      document.getElementById('authSubmitBtn').textContent = isReg ? 'Register & Celebrate 🎆' : 'Sign In';
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const rawName = document.getElementById('inputName').value.trim();
+      const rawPhone = document.getElementById('inputPhone').value.trim();
+      const password = document.getElementById('inputPassword').value;
+      const referral = document.getElementById('inputReferral').value.trim();
+      const phone = normalizePhone(rawPhone);
+      if (!phone || !password) return showToast('Enter your phone number and password.', 'error');
+      const btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
+      const original = btn.textContent;
+      btn.textContent = 'Connecting...';
+      try {
+        const result = await apiRequest(state.authMode === 'register' ? '/api/register' : '/api/login', {
+          method: 'POST',
+          body: JSON.stringify({ name: rawName, phone, password, referral })
+        });
+        authToken = result.token;
+        sessionStorage.setItem('f1v2_token', authToken);
+        state = { ...defaultState(), ...(result.state || {}), user: result.user, loggedIn: true, isAdmin: !!result.is_admin };
+        apiReady = true;
+        await apiRequest('/api/state', { method: 'PUT', body: JSON.stringify({ state }) });
+        document.getElementById('authScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        applyAdminVisibility();
+        renderAll();
+        switchTab(state.isAdmin ? 'admin' : 'home');
+        showToast(state.isAdmin ? 'Admin panel unlocked.' : `Welcome back, ${state.user.name}!`, state.isAdmin ? 'gold' : 'success');
+        if (state.authMode === 'register') launchNewYearFireworks(true);
+      } catch (err) {
+        showToast(err.message || 'Unable to connect. Try again.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
+    }
+
+    function applyAdminVisibility() {
+      document.getElementById('adminBadge').classList.toggle('hidden', !state.isAdmin);
+      document.getElementById('navAdminBtn').classList.toggle('hidden', !state.isAdmin);
+      document.getElementById('profileAdminBtn').classList.toggle('hidden', !state.isAdmin);
+    }
+
+    function logout() {
+      if (authToken) apiRequest('/api/logout', { method: 'POST' }).catch(() => {});
+      authToken = null;
+      sessionStorage.removeItem('f1v2_token');
+      apiReady = false;
+      state.loggedIn = false;
+      state.isAdmin = false;
+      saveState();
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      showToast('Logged out', 'dark');
+    }
+
+    // Daily Check-In
+    function claimDailyCheckIn() {
+      const today = getTodayKey();
+      if (state.lastCheckInDate === today) { showToast('Already claimed today.', 'dark'); return; }
+      state.lastCheckInDate = today;
+      state.balance += 500;
+      state.totalEarned += 500;
+      state.transactions.unshift({ id: Date.now(), type: 'Daily Check-In', amount: 500, direction: 'in', status: 'Approved', time: 'Today' });
+      saveState();
+      showToast('🎁 +UGX 500 Daily Check-In credited!', 'gold');
+      renderAll();
+    }
+
+    // Navigation
+    function switchTab(tabName) {
+      if (tabName === 'admin' && !state.isAdmin) { showToast('Admin access required.', 'error'); return; }
+      state.activeTab = tabName;
+      const titles = { home: 'Product Showcase', cars: 'Racing Garage', wallet: 'Wallet', team: 'Family Tree', profile: 'Profile', admin: 'Admin Panel' };
+      ['home', 'cars', 'wallet', 'team', 'profile', 'admin'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      document.getElementById('headerSubtitle').textContent = titles[tabName] || 'Product Showcase';
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === tabName;
+        btn.classList.toggle('text-[#D62828]', active);
+        btn.classList.toggle('text-[#141210]', !active);
+        btn.querySelector('.nav-icon-wrap').classList.toggle('bg-[#D62828]/15', active);
+      });
+      document.documentElement.scrollTo({ top: 0, behavior: 'auto' });
+      document.body.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    function openWalletSection(section) { switchTab('wallet'); setWalletTab(section); }
+
+    // Cars
+    function buildCarCardHtml(car) {
+      const disabled = state.disabledPlans.includes(car.id);
+      return `
+        <article class="w-full bg-white rounded-2xl overflow-hidden border-2 border-[#D8CBB6] shadow-sm">
+          <div class="relative h-44 w-full bg-stone-900">
+            <img src="${car.image}" alt="${car.name}" onerror="this.src='https://placehold.co/900x440/141210/FFCC00?text=${encodeURIComponent(car.name)}'" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent"></div>
+            <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-[#D62828] text-white text-[11px] font-black">${car.durationDays} DAYS</div>
+            <div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#FFCC00] text-[#141210] text-[11px] font-black">26% Daily</div>
+            <div class="absolute bottom-2.5 left-3 right-3">
+              <h3 class="text-[18px] font-black text-white leading-tight">${car.name}</h3>
+              <p class="text-[12.5px] font-bold text-[#FFCC00]">${car.label}</p>
+            </div>
+          </div>
+          <div class="p-3 space-y-2.5">
+            <div class="grid grid-cols-3 gap-1.5 bg-[#FAF6F0] rounded-xl p-2.5 text-center border border-[#D8CBB6]">
+              <div><div class="text-[11px] font-black text-[#3D3730] uppercase">Price</div><div class="text-[13px] font-black text-[#141210] mt-0.5">${fmtUGX(car.price)}</div></div>
+              <div class="border-x border-[#D8CBB6]"><div class="text-[11px] font-black text-[#3D3730] uppercase">Daily</div><div class="text-[13px] font-black text-[#D62828] mt-0.5">${fmtUGX(car.daily)}</div></div>
+              <div><div class="text-[11px] font-black text-[#3D3730] uppercase">Total</div><div class="text-[13px] font-black text-emerald-800 mt-0.5">${fmtUGX(car.total)}</div></div>
+            </div>
+            <button onclick="investInCar('${car.id}')" ${disabled ? 'disabled' : ''} class="w-full py-3 rounded-xl ${disabled ? 'bg-stone-300 text-stone-700' : 'bg-[#141210] hover:bg-black text-[#FFCC00]'} font-black text-[14px] active:scale-[0.98] transition-all">
+              ${disabled ? 'Plan Paused by Admin' : `Invest Now • ${fmtUGX(car.price)}`}
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function filterCars(filter) {
+      state.currentFilter = filter;
+      document.querySelectorAll('.car-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === filter;
+        btn.className = active ? 'car-filter-btn px-4 py-2 rounded-full text-[13px] font-black bg-[#141210] text-white shrink-0' : 'car-filter-btn px-4 py-2 rounded-full text-[13px] font-black bg-[#EFE7DA] text-[#141210] border border-[#D8CBB6] shrink-0';
+      });
+      renderCars();
+    }
+
+    function renderCars() {
+      document.getElementById('homeProductsContainer').innerHTML = CARS_DATA.map(buildCarCardHtml).join('');
+      const filtered = state.currentFilter === 'all' ? CARS_DATA : CARS_DATA.filter(c => String(c.durationDays) === state.currentFilter);
+      document.getElementById('carsContainer').innerHTML = filtered.map(buildCarCardHtml).join('');
+    }
+
+    function investInCar(carId) {
+      if (state.disabledPlans.includes(carId)) { showToast('This plan is currently paused.', 'error'); return; }
+      const car = CARS_DATA.find(c => c.id === carId);
+      if (!car) return;
+      if (state.balance < car.price) { showToast(`Insufficient funds. Need ${fmtUGX(car.price)}. Deposit first.`, 'error'); return; }
+      state.balance -= car.price;
+      state.totalInvested += car.price;
+      state.activeInvestments.unshift({ ...car, purchasedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      state.transactions.unshift({ id: Date.now(), type: `Invested: ${car.name}`, amount: car.price, direction: 'out', status: 'Active', time: 'Just now' });
+      saveState();
+      showToast(`Activated ${car.name}!`, 'success');
+      renderAll();
+    }
+
+    function claimDailyProfit() {
+      const dailyTotal = state.activeInvestments.reduce((sum, item) => sum + item.daily, 0);
+      if (dailyTotal <= 0) { showToast('No active car plan yet.', 'error'); return; }
+      state.balance += dailyTotal;
+      state.totalEarned += dailyTotal;
+      state.transactions.unshift({ id: Date.now(), type: 'Daily Return (26%)', amount: dailyTotal, direction: 'in', status: 'Approved', time: 'Just now' });
+      saveState();
+      showToast(`Claimed ${fmtUGX(dailyTotal)}!`, 'gold');
+      renderAll();
+    }
+
+    // Multi-Step Wallet Deposit & Withdraw
+    function setWalletTab(tab) {
+      const isDep = tab === 'deposit';
+      document.getElementById('walletDepTabBtn').className = isDep ? 'py-2.5 rounded-xl text-[14px] font-black bg-[#141210] text-white shadow-sm' : 'py-2.5 rounded-xl text-[14px] font-black text-[#141210]';
+      document.getElementById('walletWdrTabBtn').className = !isDep ? 'py-2.5 rounded-xl text-[14px] font-black bg-[#141210] text-white shadow-sm' : 'py-2.5 rounded-xl text-[14px] font-black text-[#141210]';
+      document.getElementById('walletDepositPanel').classList.toggle('hidden', !isDep);
+      document.getElementById('walletWithdrawPanel').classList.toggle('hidden', isDep);
+    }
+
+    function selectPayMethod(method) {
+      state.payMethod = method;
+      document.getElementById('payMtnBtn').className = method === 'MTN'
+        ? 'p-2.5 rounded-xl border-2 border-[#141210] bg-[#FFCC00] text-[#141210] flex items-center justify-center gap-2 shadow-sm'
+        : 'p-2.5 rounded-xl border-2 border-[#D8CBB6] bg-white text-[#141210] flex items-center justify-center gap-2';
+      document.getElementById('payAirtelBtn').className = method === 'Airtel'
+        ? 'p-2.5 rounded-xl border-2 border-[#E60000] bg-[#FFF0F0] text-[#141210] flex items-center justify-center gap-2 shadow-sm'
+        : 'p-2.5 rounded-xl border-2 border-[#D8CBB6] bg-white text-[#141210] flex items-center justify-center gap-2';
+    }
+
+    function setDepositAmount(amt) { document.getElementById('depositInput').value = amt; }
+
+    function startDepositCountdown(expiresAt) {
+      if (depositTimerInterval) clearInterval(depositTimerInterval);
+      const tick = () => {
+        const left = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+        const mm = String(Math.floor(left / 60)).padStart(2, '0');
+        const ss = String(left % 60).padStart(2, '0');
+        const el = document.getElementById('depositTimerText');
+        if (el) el.textContent = `${mm}:${ss}`;
+        if (left <= 0 && depositTimerInterval) clearInterval(depositTimerInterval);
+      };
+      tick();
+      depositTimerInterval = setInterval(tick, 1000);
+    }
+
+    function proceedDepositStep() {
+      const amount = Number(document.getElementById('depositInput').value);
+      const phone = document.getElementById('depositPhoneInput').value.trim();
+      if (!amount || amount < 48000 || amount > 200000) { showToast('Amount must be UGX 48,000 - 200,000.', 'error'); return; }
+      if (!phone || phone.replace(/\D/g, '').length < 9) { showToast('Enter a valid sender phone number.', 'error'); return; }
+
+      state.draftDeposit = { amount, phone, network: state.payMethod, expiresAt: Date.now() + 30 * 60 * 1000 };
+      saveState();
+      renderDepositStep();
+    }
+
+    function resetDepositStep() {
+      state.draftDeposit = null;
+      if (depositTimerInterval) clearInterval(depositTimerInterval);
+      saveState();
+      renderDepositStep();
+    }
+
+    function renderDepositStep() {
+      const d = state.draftDeposit;
+      const step1 = document.getElementById('depositStep1');
+      const step2 = document.getElementById('depositStep2');
+      const b1 = document.getElementById('stepBadge1');
+      const b2 = document.getElementById('stepBadge2');
+      const b3 = document.getElementById('stepBadge3');
+
+      if (!d) {
+        step1.classList.remove('hidden'); step2.classList.add('hidden');
+        b1.className = 'py-1.5 rounded-lg bg-[#141210] text-[#FFCC00]';
+        b2.className = 'py-1.5 rounded-lg bg-[#EFE7DA] text-[#3D3730]';
+        b3.className = 'py-1.5 rounded-lg bg-[#EFE7DA] text-[#3D3730]';
+        return;
+      }
+
+      step1.classList.add('hidden'); step2.classList.remove('hidden');
+      b1.className = 'py-1.5 rounded-lg bg-emerald-700 text-white';
+      b2.className = 'py-1.5 rounded-lg bg-[#141210] text-[#FFCC00]';
+      b3.className = 'py-1.5 rounded-lg bg-[#D62828] text-white';
+
+      const badge = document.getElementById('instructionNetworkBadge');
+      if (d.network === 'Airtel') {
+        badge.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#E60000] text-white text-[12px] font-black';
+        badge.textContent = 'a Airtel Money';
+      } else {
+        badge.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#FFCC00] border border-[#141210] text-[#141210] text-[12px] font-black';
+        badge.textContent = 'MTN MoMo';
+      }
+
+      document.getElementById('summarySenderPhone').textContent = d.phone;
+      document.getElementById('summaryDepositAmount').textContent = fmtUGX(d.amount);
+      startDepositCountdown(d.expiresAt);
+    }
+
+    function submitPendingDeposit() {
+      const d = state.draftDeposit;
+      if (!d) return;
+      const txId = document.getElementById('depositTxIdInput').value.trim();
+      if (!txId || txId.length < 4) { showToast('Enter your Transaction ID.', 'error'); return; }
+
+      const record = {
+        id: 'DEP-' + Date.now(),
+        driver: state.user.name,
+        phone: d.phone,
+        network: d.network,
+        amount: d.amount,
+        txId,
+        status: 'Pending',
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.depositQueue.unshift(record);
+      state.transactions.unshift({ id: Date.now(), type: `Deposit (${d.network} • ${txId})`, amount: d.amount, direction: 'in', status: 'Pending', time: record.time });
+      state.draftDeposit = null;
+      document.getElementById('depositTxIdInput').value = '';
+      document.getElementById('depositInput').value = '';
+      document.getElementById('depositPhoneInput').value = '';
+      if (depositTimerInterval) clearInterval(depositTimerInterval);
+      saveState();
+      renderDepositStep();
+      renderAll();
+      showToast('Submitted! Pending Admin approval.', 'gold');
+    }
+
+    function updateWithdrawCalc() {
+      const val = Math.max(0, Number(document.getElementById('withdrawInput').value) || 0);
+      const fee = Math.round(val * 0.03);
+      document.getElementById('calcReq').textContent = fmtUGX(val);
+      document.getElementById('calcFee').textContent = '- ' + fmtUGX(fee);
+      document.getElementById('calcNet').textContent = fmtUGX(Math.max(0, val - fee));
+    }
+
+    function submitWithdraw() {
+      const val = Number(document.getElementById('withdrawInput').value);
+      if (!val || val < 6000) { showToast('Minimum withdrawal is UGX 6,000.', 'error'); return; }
+      if (val > state.balance) { showToast('Insufficient funds for withdrawal.', 'error'); return; }
+      const fee = Math.round(val * 0.03);
+      const net = val - fee;
+      state.balance -= val;
+      const wdr = { id: 'WDR-' + Date.now(), driver: state.user.name, phone: state.user.phone, network: state.payMethod, gross: val, fee, net, status: 'Pending', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+      state.withdrawalQueue.unshift(wdr);
+      state.transactions.unshift({ id: Date.now(), type: `Withdraw (Net ${fmtUGX(net)})`, amount: val, direction: 'out', status: 'Pending', time: wdr.time });
+      document.getElementById('withdrawInput').value = '';
+      updateWithdrawCalc();
+      saveState();
+      renderAll();
+      showToast('Withdrawal sent to Admin queue.', 'success');
+    }
+
+    // Admin Actions
+    function approveDeposit(id) {
+      const item = state.depositQueue.find(d => d.id === id);
+      if (!item || item.status !== 'Pending') return;
+      item.status = 'Approved';
+      state.balance += item.amount;
+      const lv1Bonus = Math.round(item.amount * 0.10);
+      state.transactions.unshift({ id: Date.now(), type: `Deposit Approved (${item.txId})`, amount: item.amount, direction: 'in', status: 'Approved', time: 'Just now' });
+      saveState();
+      renderAll();
+      showToast(`Approved ${fmtUGX(item.amount)}! (LV1 10%: ${fmtUGX(lv1Bonus)})`, 'success');
+    }
+
+    function rejectDeposit(id) {
+      const item = state.depositQueue.find(d => d.id === id);
+      if (!item || item.status !== 'Pending') return;
+      item.status = 'Rejected';
+      saveState();
+      renderAll();
+      showToast('Deposit rejected.', 'error');
+    }
+
+    function approveWithdrawal(id) {
+      const item = state.withdrawalQueue.find(w => w.id === id);
+      if (!item || item.status !== 'Pending') return;
+      item.status = 'Paid';
+      saveState();
+      renderAll();
+      showToast(`Marked ${fmtUGX(item.net)} as Paid.`, 'success');
+    }
+
+    function rejectWithdrawal(id) {
+      const item = state.withdrawalQueue.find(w => w.id === id);
+      if (!item || item.status !== 'Pending') return;
+      item.status = 'Rejected';
+      state.balance += item.gross;
+      saveState();
+      renderAll();
+      showToast(`Rejected & refunded ${fmtUGX(item.gross)}.`, 'dark');
+    }
+
+    function togglePlanAdmin(planId) {
+      if (state.disabledPlans.includes(planId)) state.disabledPlans = state.disabledPlans.filter(p => p !== planId);
+      else state.disabledPlans.push(planId);
+      saveState();
+      renderAll();
+    }
+
+    function exportSystemState() {
+      copyText(JSON.stringify(state, null, 2), 'System JSON copied to clipboard!');
+    }
+
+    function resetSystemData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      saveState();
+      renderAll();
+      showToast('System data reset to UGX 00.', 'dark');
+    }
+
+    // Team & VIP
+    function copyReferralLink() {
+      copyText(document.getElementById('refLinkInput').value, 'Invite link copied!');
+    }
+
+    function claimVipReward(invitesNeeded, rewardAmount) {
+      if (state.claimedVips.includes(invitesNeeded)) return;
+      if (state.approvedInvites < invitesNeeded) { showToast(`Invite ${invitesNeeded} approved users to unlock.`, 'error'); return; }
+      state.claimedVips.push(invitesNeeded);
+      state.balance += rewardAmount;
+      state.totalEarned += rewardAmount;
+      state.transactions.unshift({ id: Date.now(), type: `VIP Reward (${invitesNeeded})`, amount: rewardAmount, direction: 'in', status: 'Approved', time: 'Just now' });
+      saveState();
+      launchNewYearFireworks(false);
+      showToast(`Claimed ${fmtUGX(rewardAmount)} VIP reward!`, 'gold');
+      renderAll();
+    }
+
+    function renderTeam() {
+      document.getElementById('treeRootName').textContent = state.user.name || 'You';
+      document.getElementById('teamInvitesDisplay').textContent = `${state.approvedInvites} Invited`;
+      const refInput = document.getElementById('refLinkInput');
+      if (refInput) refInput.value = buildInviteUrl();
+      document.getElementById('vipLadderContainer').innerHTML = VIP_TIERS.map(tier => {
+        const claimed = state.claimedVips.includes(tier.invites);
+        const unlocked = state.approvedInvites >= tier.invites;
+        return `
+          <div class="bg-white rounded-xl p-2.5 border-2 border-[#D8CBB6] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[13.5px] font-black text-[#141210]">Invite ${tier.invites} Approved</div>
+              <div class="text-[12px] font-bold text-emerald-800">Reward: ${fmtUGX(tier.reward)}</div>
+            </div>
+            <button type="button" onclick="claimVipReward(${tier.invites}, ${tier.reward})" ${claimed || !unlocked ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-[12px] font-black shrink-0 ${claimed ? 'bg-emerald-100 text-emerald-800' : unlocked ? 'bg-[#141210] text-[#FFCC00]' : 'bg-[#EFE7DA] text-[#5C5348] border border-[#D8CBB6]'}">
+              ${claimed ? 'Claimed' : unlocked ? 'Claim' : 'Locked'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderWalletAndTx() {
+      document.getElementById('walletBalance').textContent = fmtUGX(state.balance);
+      renderDepositStep();
+      selectPayMethod(state.payMethod || 'MTN');
+      const txEl = document.getElementById('txList');
+      if (!state.transactions || state.transactions.length === 0) {
+        txEl.innerHTML = '<div class="bg-white rounded-xl p-3 text-[12.5px] font-bold text-[#3D3730] border border-[#D8CBB6]">No transactions yet.</div>';
+        return;
+      }
+      txEl.innerHTML = state.transactions.slice(0, 15).map(tx => `
+        <div class="bg-white rounded-xl p-2.5 border border-[#D8CBB6] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[13px] font-black text-[#141210] truncate">${tx.type}</div>
+            <div class="text-[11px] font-bold text-[#3D3730]">${tx.time || 'Today'} • ${tx.status}</div>
+          </div>
+          <div class="text-[13px] font-black shrink-0 ${tx.direction === 'in' ? 'text-emerald-800' : 'text-[#D62828]'}">
+            ${tx.direction === 'in' ? '+' : '-'}${fmtUGX(tx.amount)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderProfile() {
+      document.getElementById('profileName').textContent = state.user?.name || 'Driver';
+      document.getElementById('profilePhone').textContent = state.user?.phone || '+256 770 000 000';
+      document.getElementById('profileEarnings').textContent = fmtUGX(state.totalEarned);
+      document.getElementById('profileCars').textContent = String((state.activeInvestments || []).length);
+    }
+
+    function renderActiveCars() {
+      const el = document.getElementById('homeActiveList');
+      if (!el) return;
+      if (!state.activeInvestments || state.activeInvestments.length === 0) {
+        el.innerHTML = '<div class="bg-white rounded-xl p-2.5 text-[12.5px] font-bold text-[#3D3730] border border-[#D8CBB6]">No active racing cars yet.</div>';
+        return;
+      }
+      el.innerHTML = state.activeInvestments.map(item => `
+        <div class="bg-white rounded-xl p-2.5 border border-[#D8CBB6] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[13px] font-black text-[#141210] truncate">${item.name}</div>
+            <div class="text-[11px] font-bold text-[#3D3730]">${item.durationDays} Days • Daily ${fmtUGX(item.daily)}</div>
+          </div>
+          <span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-black shrink-0">Active</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAdmin() {
+      if (!state.isAdmin) return;
+      const pendingDeps = (state.depositQueue || []).filter(d => d.status === 'Pending');
+      const approvedRev = (state.depositQueue || []).filter(d => d.status === 'Approved').reduce((s, d) => s + d.amount, 0);
+      const pendingWdrs = (state.withdrawalQueue || []).filter(w => w.status === 'Pending');
+
+      document.getElementById('adminPendingDepCount').textContent = String(pendingDeps.length);
+      document.getElementById('adminApprovedRevenue').textContent = fmtUGX(approvedRev);
+      document.getElementById('adminPendingWdrCount').textContent = String(pendingWdrs.length);
+      document.getElementById('adminUsersCount').textContent = '...';
+      apiRequest('/api/admin/users').then(data => {
+        document.getElementById('adminUsersCount').textContent = String(data.users.length);
+        const target = document.getElementById('onlineUsersList');
+        if (target) target.innerHTML = data.users.length ? data.users.map(u => `
+          <div class="bg-white rounded-xl p-2.5 border border-[#D8CBB6] flex items-center justify-between gap-2">
+            <div class="min-w-0"><div class="text-[13px] font-black truncate">${escapeHtml(u.name)}</div>
+            <div class="text-[11px] font-bold text-[#3D3730]">${escapeHtml(u.phone)} • Joined ${escapeHtml(u.created_at)}</div></div>
+            <span class="text-[10px] font-black text-emerald-800">${u.is_admin ? 'ADMIN' : 'USER'}</span>
+          </div>`).join('') : '<div class="text-xs">No registered users yet.</div>';
+      }).catch(err => showToast(err.message, 'error'));
+
+      const depEl = document.getElementById('adminDepositsQueue');
+      depEl.innerHTML = (state.depositQueue || []).length === 0
+        ? '<div class="bg-white rounded-xl p-2.5 text-[12.5px] font-bold text-[#3D3730] border border-[#D8CBB6]">No deposits submitted yet.</div>'
+        : state.depositQueue.map(d => `
+            <div class="bg-white rounded-xl p-2.5 border border-[#D8CBB6] space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[13px] font-black text-[#141210]">${d.network} • ${fmtUGX(d.amount)}</div>
+                  <div class="text-[11.5px] font-bold text-[#3D3730]">${d.phone} • TX: ${d.txId}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-black ${d.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : d.status === 'Rejected' ? 'bg-red-100 text-[#D62828]' : 'bg-[#FCF5E5] text-[#141210] border border-[#C9973E]'}">${d.status}</span>
+              </div>
+              ${d.status === 'Pending' ? `
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="approveDeposit('${d.id}')" class="py-2 rounded-lg bg-emerald-700 text-white text-[12px] font-black">Approve</button>
+                  <button type="button" onclick="rejectDeposit('${d.id}')" class="py-2 rounded-lg bg-[#D62828] text-white text-[12px] font-black">Reject</button>
+                </div>
+              ` : ''}
+            </div>
+          `).join('');
+
+      const wdrEl = document.getElementById('adminWithdrawalsQueue');
+      wdrEl.innerHTML = (state.withdrawalQueue || []).length === 0
+        ? '<div class="bg-white rounded-xl p-2.5 text-[12.5px] font-bold text-[#3D3730] border border-[#D8CBB6]">No withdrawal requests yet.</div>'
+        : state.withdrawalQueue.map(w => `
+            <div class="bg-white rounded-xl p-2.5 border border-[#D8CBB6] space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[13px] font-black text-[#141210]">Gross ${fmtUGX(w.gross)} → Net ${fmtUGX(w.net)}</div>
+                  <div class="text-[11.5px] font-bold text-[#3D3730]">${w.phone} • Fee 3%: ${fmtUGX(w.fee)}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-black ${w.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : w.status === 'Rejected' ? 'bg-red-100 text-[#D62828]' : 'bg-[#FCF5E5] text-[#141210] border border-[#C9973E]'}">${w.status}</span>
+              </div>
+              ${w.status === 'Pending' ? `
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="approveWithdrawal('${w.id}')" class="py-2 rounded-lg bg-emerald-700 text-white text-[12px] font-black">Mark Paid</button>
+                  <button type="button" onclick="rejectWithdrawal('${w.id}')" class="py-2 rounded-lg bg-[#D62828] text-white text-[12px] font-black">Reject & Refund</button>
+                </div>
+              ` : ''}
+            </div>
+          `).join('');
+
+      document.getElementById('adminPlanToggles').innerHTML = CARS_DATA.map(car => {
+        const paused = state.disabledPlans.includes(car.id);
+        return `
+          <div class="flex items-center justify-between bg-[#FAF6F0] px-3 py-2 rounded-xl border border-[#D8CBB6]">
+            <span class="text-[12.5px] font-black text-[#141210]">${car.name}</span>
+            <button type="button" onclick="togglePlanAdmin('${car.id}')" class="px-3 py-1 rounded-lg text-[11.5px] font-black ${paused ? 'bg-emerald-700 text-white' : 'bg-[#141210] text-[#FFCC00]'}">
+              ${paused ? 'Enable' : 'Pause'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      const balStr = fmtUGX(state.balance);
+      document.getElementById('headerBalance').textContent = balStr;
+      document.getElementById('homeBalance').textContent = balStr;
+      const checkedToday = state.lastCheckInDate === getTodayKey();
+      const checkBtn = document.getElementById('checkInBtn');
+      const checkTxt = document.getElementById('checkInStatusText');
+      if (checkBtn && checkTxt) {
+        checkBtn.textContent = checkedToday ? 'Claimed' : 'Check In';
+        checkBtn.disabled = checkedToday;
+        checkTxt.textContent = checkedToday ? 'Claimed +UGX 500 today' : 'Claim +UGX 500 today';
+      }
+      renderCars();
+      renderActiveCars();
+      renderWalletAndTx();
+      renderTeam();
+      renderProfile();
+      renderAdmin();
+    }
+
+    // Expose all handlers explicitly on window for guaranteed inline onclick reliability
+    Object.assign(window, {
+      setAuthMode, handleAuthSubmit, logout, launchNewYearFireworks,
+      claimDailyCheckIn, switchTab, openWalletSection, filterCars,
+      investInCar, claimDailyProfit, setWalletTab, selectPayMethod,
+      setDepositAmount, proceedDepositStep, resetDepositStep, submitPendingDeposit,
+      updateWithdrawCalc, submitWithdraw, approveDeposit, rejectDeposit,
+      approveWithdrawal, rejectWithdrawal, togglePlanAdmin, exportSystemState,
+      resetSystemData, copyReferralLink, copyText, claimVipReward
+    });
+
+    async function bootApp() {
+      authToken = sessionStorage.getItem('f1v2_token');
+      captureIncomingReferral();
+      if (!navigator.onLine) showToast('Internet connection is required to use Formula 1 V2.', 'error');
+      if (authToken) {
+        try {
+          await loadState();
+          document.getElementById('authScreen').classList.add('hidden');
+          document.getElementById('mainApp').classList.remove('hidden');
+          applyAdminVisibility();
+          renderAll();
+          switchTab(state.activeTab || 'home');
+          return;
+        } catch (err) {
+          authToken = null;
+          sessionStorage.removeItem('f1v2_token');
+        }
+      }
+      setAuthMode(state.authMode || 'register');
+      renderAll();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>

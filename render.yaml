@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: formula-1-v2-online
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: ADMIN_PHONE
+        value: "0758878297"
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_PATH
+        value: "/var/data/formula1_v2.sqlite3"
+    disk:
+      name: formula1-v2-data
+      mountPath: /var/data
+      sizeGB: 1
